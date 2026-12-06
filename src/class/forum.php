@@ -148,7 +148,7 @@ class mod_iforum_ForumHandler extends icms_ipf_Handler {
 		$this->table = $db->prefix('bb_forums');
 	}
 
-	public function insert($forum, $force = true, $checkObject = true, $debug = false)
+	public function insert(&$forum, $force = true, $checkObject = true, $debug = false)
 	{
 		if (!$this->traitInsert($forum, true))
 		{
@@ -164,7 +164,7 @@ class mod_iforum_ForumHandler extends icms_ipf_Handler {
 		return $forum->getVar('forum_id');
 	}
 
-	function delete($forum, $force = true)
+	function delete(&$forum, $force = true)
 	{
 		// RMV-NOTIFY
 		xoops_notification_deletebyitem (icms::$module->getVar('mid'), 'forum', $forum->getVar('forum_id'));

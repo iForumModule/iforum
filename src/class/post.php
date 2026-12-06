@@ -636,7 +636,7 @@ class mod_iforum_PostHandler extends icms_ipf_Handler {
 		return true;
 	}
 
-	public function insert($post, $force = true, $checkObject = true, $debug = false)
+	public function insert(&$post, $force = true, $checkObject = true, $debug = false)
 	{
 		global $icmsConfig;
 
@@ -752,7 +752,7 @@ class mod_iforum_PostHandler extends icms_ipf_Handler {
 		return $post->getVar('post_id');
 	}
 
-	function delete($post, $isDeleteOne = true, $force = false)
+	function delete(&$post, $isDeleteOne = true, $force = false)
 	{
 		if (!is_object($post) || $post->getVar('post_id') == 0) return false;
 		if ($isDeleteOne)
