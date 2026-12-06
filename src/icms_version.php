@@ -243,7 +243,8 @@ $modversion['config'][] = array(
 $theme_set = array(_NONE => "0");
 if ($isModuleAction)
 {
-	foreach (icms::$config->getConfig("theme_set_allowed") as $theme)
+	$allowedThemes = icms::$config->getConfig("theme_set_allowed");
+	foreach ((array) $allowedThemes as $theme)
 	{
 		$theme_set[$theme] = $theme;
 	}
