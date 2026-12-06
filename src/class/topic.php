@@ -429,11 +429,10 @@ class mod_iforum_TopicHandler extends icms_ipf_Handler {
 		if (empty($object))
 		{
 			/* for MySQL 4.1+ */
-			// Set topic_last_post_id
-			$sql = "UPDATE ".$this->table. " SET ".$this->table.".topic_last_post_id = @last_post =(". " SELECT MAX(post_id) AS last_post ". "  FROM " . $this->db->prefix("bb_posts") . "  WHERE approved=1 AND topic_id = ".$this->table.".topic_id". " )". " WHERE ".$this->table.".topic_last_post_id <> @last_post";
-			$this->db->queryF($sql);
-			// Set topic_replies
-			$sql = "UPDATE ".$this->table. " SET ".$this->table.".topic_replies = @replies =(". " SELECT count(*) AS total ". "  FROM " . $this->db->prefix("bb_posts") . "  WHERE approved=1 AND topic_id = ".$this->table.".topic_id". " )". " WHERE ".$this->table.".topic_replies <> @replies";
+			$posts = $this->db->prefix("bb_posts");
+			$sql = "UPDATE " . $this->table . " SET"
+				. " topic_last_post_id = COALESCE((SELECT MAX(p.post_id) FROM " . $posts . " p WHERE p.approved = 1 AND p.topic_id = " . $this->table . ".topic_id), 0),"
+				. " topic_replies = GREATEST((SELECT COUNT(*) FROM " . $posts . " p WHERE p.approved = 1 AND p.topic_id = " . $this->table . ".topic_id) - 1, 0)";
 			$this->db->queryF($sql);
 
 			/*

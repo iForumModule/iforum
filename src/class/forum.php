@@ -748,21 +748,16 @@ class mod_iforum_ForumHandler extends icms_ipf_Handler {
 	{
 		if (empty($object))
 		{
-				$sql = "UPDATE ".$this->table. " SET ".$this->table.".forum_last_post_id = @last_post =(". " SELECT MAX(post_id) AS last_post ". "  FROM " . $this->db->prefix("bb_posts") . "  WHERE approved=1 AND forum_id = ".$this->table.".forum_id". " )". " WHERE ".$this->table.".forum_last_post_id <> @last_post";
-				if (!$this->db->queryF($sql))
-				{
-					icms_core_Message::error("update error: ".$sql);
-				}
-				$sql = "UPDATE ".$this->table. " SET ".$this->table.".forum_posts = @posts =(". " SELECT COUNT(*) AS posts ". "  FROM " . $this->db->prefix("bb_posts") . "  WHERE approved=1 AND forum_id = ".$this->table.".forum_id". " )". " WHERE ".$this->table.".forum_posts <> @posts";
-				if (!$this->db->queryF($sql))
-				{
-					icms_core_Message::error("update error: ".$sql);
-				}
-				$sql = "UPDATE ".$this->table. " SET ".$this->table.".forum_topics = @topics =(". " SELECT COUNT(*) AS topics ". "  FROM " . $this->db->prefix("bb_topics") . "  WHERE approved=1 AND forum_id = ".$this->table.".forum_id". " )". " WHERE ".$this->table.".forum_topics <> @topics";
-				if (!$this->db->queryF($sql))
-				{
-					icms_core_Message::error("update error: ".$sql);
-				}
+			$posts = $this->db->prefix("bb_posts");
+			$topics = $this->db->prefix("bb_topics");
+			$sql = "UPDATE " . $this->table . " SET"
+				. " forum_last_post_id = COALESCE((SELECT MAX(p.post_id) FROM " . $posts . " p WHERE p.approved = 1 AND p.forum_id = " . $this->table . ".forum_id), 0),"
+				. " forum_posts = (SELECT COUNT(*) FROM " . $posts . " p WHERE p.approved = 1 AND p.forum_id = " . $this->table . ".forum_id),"
+				. " forum_topics = (SELECT COUNT(*) FROM " . $topics . " t WHERE t.approved = 1 AND t.forum_id = " . $this->table . ".forum_id)";
+			if (!$this->db->queryF($sql))
+			{
+				icms_core_Message::error("update error: ".$sql);
+			}
 
 			return true;
 		}
