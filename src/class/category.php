@@ -53,6 +53,15 @@ class mod_iforum_CategoryHandler extends icms_ipf_Handler {
 		$this->table = $db->prefix('bb_categories');
 	}
 
+	/**
+	 * Categories have no parent table, so there are no orphans to clean
+	 * (kept because iforum_synchronization() calls it on every handler)
+	 */
+	public function cleanOrphan($table_link = '', $field_link = '', $field_object = '')
+	{
+		return true;
+	}
+
 	public function &getAllCats($permission = false, $idAsKey = true, $tags = null)
 	{
 		$perm_string = (empty($permission))?'all': 'access';
