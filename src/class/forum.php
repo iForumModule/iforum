@@ -247,7 +247,7 @@ class mod_iforum_ForumHandler extends icms_ipf_Handler {
 	}
 
 	// Get moderators of multi-forums
-	function &getModerators(&$forums, $asUname = false)
+	function getModerators(&$forums, $asUname = false)
 	{
 		if (empty($forums)) $forums = $this->getForums();
 			$moderators = array();
@@ -285,9 +285,10 @@ class mod_iforum_ForumHandler extends icms_ipf_Handler {
 		{
 			$hot_threshold = 10;
 			$allow_subject_prefix = 0;
-			if (is_array($forum) && count($forum) > 0)
-				{
-				$criteria_forum = ' AND t.forum_id IN (' . implode(',', array_keys($forum)) . ')';
+			if (is_array($forum))
+			{
+				// An empty list means "no accessible forum", never "all forums"
+				$criteria_forum = count($forum) > 0 ? ' AND t.forum_id IN (' . implode(',', array_map('intval', array_keys($forum))) . ')' : ' AND 1 = 0';
 			}
 			elseif(!empty($forum))
 			{
@@ -649,9 +650,10 @@ class mod_iforum_ForumHandler extends icms_ipf_Handler {
 		if (is_object($forum)) $criteria_forum = ' AND t.forum_id = ' . $forum->getVar('forum_id');
 			else
 		{
-			if (is_array($forum) && count($forum) > 0)
-				{
-				$criteria_forum = ' AND t.forum_id IN (' . implode(',', array_keys($forum)) . ')';
+			if (is_array($forum))
+			{
+				// An empty list means "no accessible forum", never "all forums"
+				$criteria_forum = count($forum) > 0 ? ' AND t.forum_id IN (' . implode(',', array_map('intval', array_keys($forum))) . ')' : ' AND 1 = 0';
 			}
 			elseif(!empty($forum))
 			{
