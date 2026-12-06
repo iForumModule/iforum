@@ -70,6 +70,9 @@ else
 	$access_forums = array($forum_id);
 }
 
+// No viewable forum must give an empty result, not an invalid "IN ()" query
+if (empty($access_forums)) $access_forums = array(0);
+
 $post_perpage = icms::$module->config['posts_per_page'];
 
 $criteria_count = new icms_db_criteria_Compo(new icms_db_criteria_Item("forum_id", "(".implode(",", $access_forums).")", "IN"));
@@ -199,9 +202,9 @@ $icmsTpl->assign('icms_module_header', $icms_module_header);
 $icmsTpl->assign('icms_pagetitle', $icms_pagetitle);
 
 $userid_array = array();
+$member_handler = icms::handler('icms_member');
 if (count($poster_array) > 0)
 {
-	$member_handler = icms::handler('icms_member');
 	$userid_array = array_keys($poster_array);
 	$user_criteria = "(".implode(",", $userid_array).")";
 	$users = $member_handler->getUsers(new icms_db_criteria_Item('uid', $user_criteria, 'IN'), true);

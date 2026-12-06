@@ -84,17 +84,7 @@ include ICMS_ROOT_PATH."/header.php";
  
 if (!empty($_POST['contents_submit']) )
 {
-	$token_valid = false;
-	if (class_exists("XoopsSecurity"))
-	{
-		$token_valid = $GLOBALS['xoopsSecurity']->check();
-	}
-	else
-	{
-		// backward compatible
-		if (!empty($_SESSION['submit_token']) && !empty($_POST['post_valid']) && $_POST['post_valid'] == $_SESSION['submit_token'] ) $token_valid = true;
-		$_SESSION['submit_token'] = null;
-	}
+	$token_valid = icms::$security->check();
 	 
 	$captcha_invalid = false;
 	if (!is_object(icms::$user))

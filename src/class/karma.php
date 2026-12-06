@@ -23,7 +23,7 @@
 * @version  $Id$
 */
  
-class IforumKarmaHandler {
+class mod_iforum_KarmaHandler {
 	public $user;
 	 
 	function getUserKarma($user = false)

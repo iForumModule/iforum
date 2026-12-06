@@ -90,6 +90,10 @@ function b_iforum_show($options)
 	{
 		$allowed_forums = $access_forums;
 	}
+	if (empty($allowed_forums))
+	{
+		return false; // nothing readable: avoid an invalid empty IN () query
+	}
 
 	$forum_criteria = ' AND t.forum_id IN (' . implode(',', $allowed_forums) . ')';
 	$approve_criteria = ' AND t.approved = 1';
@@ -236,6 +240,10 @@ function b_iforum_topic_show($options)
 	{
 		$allowed_forums = $access_forums;
 	}
+	if (empty($allowed_forums))
+	{
+		return false; // nothing readable: avoid an invalid empty IN () query
+	}
 
 	$forum_criteria = ' AND t.forum_id IN (' . implode(',', $allowed_forums) . ')';
 	$approve_criteria = ' AND t.approved = 1';
@@ -324,7 +332,7 @@ function b_iforum_post_show($options)
 	global $icmsConfig;
 	global $access_forums;
 	$modulename = basename(dirname(__FILE__, 2));
-	$db =Database::getInstance();
+	$db =icms_db_Factory::instance();
 	$myts =icms_core_Textsanitizer::getInstance();
 	$block = array();
 	$i = 0;
@@ -369,6 +377,10 @@ function b_iforum_post_show($options)
 	else
 	{
 		$allowed_forums = $access_forums;
+	}
+	if (empty($allowed_forums))
+	{
+		return false; // nothing readable: avoid an invalid empty IN () query
 	}
 
 	$forum_criteria = ' AND p.forum_id IN (' . implode(',', $allowed_forums) . ')';
@@ -470,7 +482,7 @@ function b_iforum_author_show($options)
 	global $icmsConfig;
 	global $access_forums;
 	$modulename = basename(dirname(__FILE__, 2));
-	$db =Database::getInstance();
+	$db =icms_db_Factory::instance();
 	$myts =icms_core_Textsanitizer::getInstance();
 	$block = array();
 	$i = 0;
@@ -523,6 +535,10 @@ function b_iforum_author_show($options)
 	else
 	{
 		$allowed_forums = $access_forums;
+	}
+	if (empty($allowed_forums))
+	{
+		return false; // nothing readable: avoid an invalid empty IN () query
 	}
 
 	if ($type == "topic")

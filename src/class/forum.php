@@ -29,13 +29,11 @@ if (!defined("ICMS_ROOT_PATH"))
 }
 
 defined("IFORUM_FUNCTIONS_INI") || include ICMS_ROOT_PATH.'/modules/'.basename(dirname(__FILE__, 2)).'/include/functions.ini.php';
-iforum_load_object();
+class mod_iforum_Forum extends icms_ipf_Object {
 
-class Forum extends ArtObject {
-
-	function __construct()
+	public function __construct(&$handler)
 	{
-		parent::__construct("bb_forums");
+		parent::__construct($handler);
 		$this->initVar('forum_id', XOBJ_DTYPE_INT);
 		$this->initVar('forum_name', XOBJ_DTYPE_TXTBOX);
 		$this->initVar('forum_desc', XOBJ_DTYPE_TXTAREA);
@@ -59,11 +57,26 @@ class Forum extends ArtObject {
 		* For desc
 		*
 		*/
-		$this->initVar("dohtml", XOBJ_DTYPE_INT, 1);
-		$this->initVar("dosmiley", XOBJ_DTYPE_INT, 1);
-		$this->initVar("doxcode", XOBJ_DTYPE_INT, 1);
-		$this->initVar("doimage", XOBJ_DTYPE_INT, 1);
-		$this->initVar("dobr", XOBJ_DTYPE_INT, 1);
+		$this->initVar("dohtml", XOBJ_DTYPE_INT, 1, false, null, '', false, '', '', false, false);
+		$this->initVar("dosmiley", XOBJ_DTYPE_INT, 1, false, null, '', false, '', '', false, false);
+		$this->initVar("doxcode", XOBJ_DTYPE_INT, 1, false, null, '', false, '', '', false, false);
+		$this->initVar("doimage", XOBJ_DTYPE_INT, 1, false, null, '', false, '', '', false, false);
+		$this->initVar("dobr", XOBJ_DTYPE_INT, 1, false, null, '', false, '', '', false, false);
+	}
+
+	/**
+	 * The moderators are stored serialized but are also set as plain arrays: always return an array
+	 */
+	public function getVar($key, $format = 's')
+	{
+		if ($key === 'forum_moderator') {
+			$value = $this->vars[$key]['value'];
+			if (!is_array($value)) {
+				$value = ($value === null || $value === '') ? array() : @unserialize($value);
+			}
+			return is_array($value) ? $value : array();
+		}
+		return parent::getVar($key, $format);
 	}
 
 	// Get moderators in uname or in uid
@@ -121,15 +134,23 @@ class Forum extends ArtObject {
 	}
 }
 
-class IforumForumHandler extends ArtObjectHandler {
-	function __construct(&$db)
-	{
-		parent::__construct($db, 'bb_forums', 'Forum', 'forum_id', 'forum_name');
+class mod_iforum_ForumHandler extends icms_ipf_Handler {
+	use mod_iforum_HandlerTrait {
+		get as protected traitGet;
+		insert as protected traitInsert;
+		getCount as protected traitGetCount;
 	}
 
-	function insert(&$forum, $force = true)
+	public function __construct(&$db)
 	{
-		if (!parent::insert($forum, true))
+		parent::__construct($db, 'forum', 'forum_id', 'forum_name', '', 'iforum');
+		// the legacy schema is kept: the table is bb_forums
+		$this->table = $db->prefix('bb_forums');
+	}
+
+	public function insert(&$forum, $force = true, $checkObject = true, $debug = false)
+	{
+		if (!$this->traitInsert($forum, true))
 		{
 			icms_core_Message::error($forum->getErrors());
 			return false;
@@ -226,7 +247,7 @@ class IforumForumHandler extends ArtObjectHandler {
 	}
 
 	// Get moderators of multi-forums
-	function &getModerators(&$forums, $asUname = false)
+	function getModerators(&$forums, $asUname = false)
 	{
 		if (empty($forums)) $forums = $this->getForums();
 			$moderators = array();
@@ -264,9 +285,10 @@ class IforumForumHandler extends ArtObjectHandler {
 		{
 			$hot_threshold = 10;
 			$allow_subject_prefix = 0;
-			if (is_array($forum) && count($forum) > 0)
-				{
-				$criteria_forum = ' AND t.forum_id IN (' . implode(',', array_keys($forum)) . ')';
+			if (is_array($forum))
+			{
+				// An empty list means "no accessible forum", never "all forums"
+				$criteria_forum = count($forum) > 0 ? ' AND t.forum_id IN (' . implode(',', array_map('intval', array_keys($forum))) . ')' : ' AND 1 = 0';
 			}
 			elseif(!empty($forum))
 			{
@@ -451,7 +473,7 @@ class IforumForumHandler extends ArtObjectHandler {
 			}
 			// ------------------------------------------------------
 			// => topic array
-			if (is_object($viewall_forums[$myrow['forum_id']]))
+			if (isset($viewall_forums[$myrow["forum_id"]]) && is_object($viewall_forums[$myrow["forum_id"]]))
 				{
 				$forum_link = '<a href="' . ICMS_URL . '/modules/'.basename(dirname(__FILE__, 2)).'/viewforum.php?forum=' . $myrow['forum_id'] . '">' . $viewall_forums[$myrow['forum_id']]->getVar('forum_name') . '</a>';
 			}
@@ -628,9 +650,10 @@ class IforumForumHandler extends ArtObjectHandler {
 		if (is_object($forum)) $criteria_forum = ' AND t.forum_id = ' . $forum->getVar('forum_id');
 			else
 		{
-			if (is_array($forum) && count($forum) > 0)
-				{
-				$criteria_forum = ' AND t.forum_id IN (' . implode(',', array_keys($forum)) . ')';
+			if (is_array($forum))
+			{
+				// An empty list means "no accessible forum", never "all forums"
+				$criteria_forum = count($forum) > 0 ? ' AND t.forum_id IN (' . implode(',', array_map('intval', array_keys($forum))) . ')' : ' AND 1 = 0';
 			}
 			elseif(!empty($forum))
 			{
@@ -713,32 +736,11 @@ class IforumForumHandler extends ArtObjectHandler {
 	*/
 	function cleanOrphan($table_link='', $field_link='', $field_object='')
 	{
-		parent::cleanOrphan($this->db->prefix("bb_categories"), "cat_id");
+		$this->removeOrphans($this->db->prefix("bb_categories"), "cat_id");
 
-		if ($this->mysql_major_version() >= 4):
-		/*
-		$sql = "DELETE FROM ".$this->table.
-		" WHERE (parent_forum >0 AND parent_forum NOT IN ( SELECT DISTINCT forum_id FROM ".$this->table.") )";
-		*/
 		$sql = "DELETE ".$this->table." FROM ".$this->table. " LEFT JOIN ".$this->table." AS aa ON ".$this->table.".parent_forum = aa.forum_id ". " WHERE ".$this->table.".parent_forum>0 AND (aa.forum_id IS NULL)";
 		if (!$result = $this->db->queryF($sql)):
 			icms_core_Message::error("cleanOrphan error:". $sql);
-		endif;
-		else:
-			$this->identifierName = "parent_forum";
-		$forum_list = $this->getList(new icms_db_criteria_Item("parent_forum", 0, ">"));
-		$this->identifierName = "forum_name";
-		if ($parent_forums = @array_values($forum_list))
-		{
-			$parent_list = $this->getIds(new icms_db_criteria_Item("forum_id", "(".implode(", ", $parent_forums).")", "IN"));
-			foreach($forum_list as $forum_id => $parent_forum)
-			{
-				if (in_array($parent_forum, $parent_list)) continue;
-				$forum_obj = $this->get($forum_id);
-				$this->delete($forum_obj);
-				unset($forum_obj);
-			}
-		}
 		endif;
 
 		return true;
@@ -748,35 +750,15 @@ class IforumForumHandler extends ArtObjectHandler {
 	{
 		if (empty($object))
 		{
-			/* for MySQL 4.1+ */
-			if ($this->mysql_major_version() >= 4)
+			$posts = $this->db->prefix("bb_posts");
+			$topics = $this->db->prefix("bb_topics");
+			$sql = "UPDATE " . $this->table . " SET"
+				. " forum_last_post_id = COALESCE((SELECT MAX(p.post_id) FROM " . $posts . " p WHERE p.approved = 1 AND p.forum_id = " . $this->table . ".forum_id), 0),"
+				. " forum_posts = (SELECT COUNT(*) FROM " . $posts . " p WHERE p.approved = 1 AND p.forum_id = " . $this->table . ".forum_id),"
+				. " forum_topics = (SELECT COUNT(*) FROM " . $topics . " t WHERE t.approved = 1 AND t.forum_id = " . $this->table . ".forum_id)";
+			if (!$this->db->queryF($sql))
 			{
-				$sql = "UPDATE ".$this->table. " SET ".$this->table.".forum_last_post_id = @last_post =(". " SELECT MAX(post_id) AS last_post ". "  FROM " . $this->db->prefix("bb_posts") . "  WHERE approved=1 AND forum_id = ".$this->table.".forum_id". " )". " WHERE ".$this->table.".forum_last_post_id <> @last_post";
-				if (!$this->db->queryF($sql))
-				{
-					icms_core_Message::error("update error: ".$sql);
-				}
-				$sql = "UPDATE ".$this->table. " SET ".$this->table.".forum_posts = @posts =(". " SELECT COUNT(*) AS posts ". "  FROM " . $this->db->prefix("bb_posts") . "  WHERE approved=1 AND forum_id = ".$this->table.".forum_id". " )". " WHERE ".$this->table.".forum_posts <> @posts";
-				if (!$this->db->queryF($sql))
-				{
-					icms_core_Message::error("update error: ".$sql);
-				}
-				$sql = "UPDATE ".$this->table. " SET ".$this->table.".forum_topics = @topics =(". " SELECT COUNT(*) AS topics ". "  FROM " . $this->db->prefix("bb_topics") . "  WHERE approved=1 AND forum_id = ".$this->table.".forum_id". " )". " WHERE ".$this->table.".forum_topics <> @topics";
-				if (!$this->db->queryF($sql))
-				{
-					icms_core_Message::error("update error: ".$sql);
-				}
-			}
-			else
-			{
-				// for 4.0+
-				$forums = $this->getIds();
-				foreach($forums as $id)
-				{
-					if (!$obj = $this->get($id)) continue;
-					$this->synchronization($obj);
-					unset($obj);
-				}
+				icms_core_Message::error("update error: ".$sql);
 			}
 
 			return true;

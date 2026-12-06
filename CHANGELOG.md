@@ -18,6 +18,10 @@
 * fix null values passed to the text sanitizer
 * create the upload folders on install and update instead of when loading the module manifest
 * restrict unserialize and remove eval
+### Persistence
+* **BREAKING**: the Art framework is removed; all forum entities now use ImpressCMS IPF (`icms_ipf_Object` / `icms_ipf_Handler`) with `mod_iforum_*` class names. The `bb_*` database schema is unchanged
+* post IP addresses are recorded again (the Art helper always returned 1.1.1.1)
+* post submission now checks the ImpressCMS security token
 ## 2.4 beta 1
 18 july 2024
 ### Prepare for ICMS 2.0
