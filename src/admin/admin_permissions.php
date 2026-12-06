@@ -252,7 +252,10 @@ switch($action)
 	{
 		foreach (array_keys($categories) as $c)
 		{
-			$key_c = -1 * $c;
+			// Pseudo item for the category node: gperm_itemid is an unsigned column, so a
+			// negative id makes the insert fail on strict MySQL and drops the children's
+			// permissions on the next save. Offset the id to keep it positive and unique.
+			$key_c = 10000000 + (int)$c;
 			$form->addItem($key_c, "<strong>[".$categories[$c]->getVar('cat_title')."]</strong>");
 			if($forums[$c]) {
                 foreach(array_keys($forums[$c]) as $f)
