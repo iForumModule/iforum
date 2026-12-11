@@ -855,7 +855,7 @@ class mod_iforum_ForumHandler extends icms_ipf_Handler {
 			$_forum_data["forum_id"] = $id;
 			$_forum_data["forum_cid"] = $forum_obj->getVar('cat_id');
 			$_forum_data["forum_name"] = $forum_obj->getVar('forum_name');
-			$_forum_data["forum_desc"] = icms_core_DataFilter::undoHtmlSpecialChars($forum_obj->getVar('forum_desc'));
+			$_forum_data["forum_desc"] = icms_core_TextSanitizer::getInstance()->displayTarea(icms_core_DataFilter::undoHtmlSpecialChars($forum_obj->getVar('forum_desc')), 1);
 			$_forum_data["forum_posts"] = $forum_obj->getVar("forum_posts");
 			$_forum_data["forum_topics"] = $forum_obj->getVar("forum_topics");
 			$_forum_data["forum_type"] = $forum_obj->getVar('forum_type');
