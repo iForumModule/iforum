@@ -1,6 +1,6 @@
 # iForum Changelog
 
-## 3.0 beta 1
+## 1.0 beta 1
 25 october 2026
 ### Breaking changes
 * requires ImpressCMS 2.0.4 and PHP 8.2
